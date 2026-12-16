@@ -235,6 +235,18 @@ function create(canvas, platform) {
   function freshDay() { if (day.d !== today()) day = { d: today(), r: [] }; }
   const liveStreak = () => st.last === today() || st.last === yesterday() ? st.streak : 0;
   const snd = (f, d, type, v) => { if (st.snd && platform.tone) platform.tone(f, d, type, v); };
+  // Online play is optional: `platform.online` is absent where there is no server.
+  const on = platform.online || null, me = () => on ? on.name() : '';
+  const gate = fn => { if (!on || me()) fn(); else on.askName(fn); };
+  const card = () => ({ d: day.d, s: day.r.map(x => x.s), c: day.r.map(x => hexOf(x.c)), avg: day.r.length ? Math.round(avg(day.r) * 10) / 10 : 0, run: st.bestRun, streak: st.streak, last: st.last });
+  const push = () => { if (on) on.save(card()); };
+  function adopt(t) { // bring this player's saved scores onto a device that is behind
+    if (t) {
+      st.bestRun = Math.max(st.bestRun, +t.run || 0); if ((+t.last || 0) > st.last) { st.last = +t.last; st.streak = +t.streak || 0; } save('tintshop_stats2', st); freshDay();
+      const list = Array.isArray(t.s) ? t.s : []; if (t.d === day.d && list.length > day.r.length && S.scr !== 'play') { day.r = list.slice(0, 5).map((v, i) => ({ s: +v || 0, c: [1, 3, 5].map(k => parseInt(String((t.c || [])[i] || '#888888').substr(k, 2), 16) || 0) })); save('tintshop_daily2', day); }
+    }
+    push();
+  }
   const level = () => Math.min(6, 1 + Math.floor(st.run / 2));
 
   function startRound(target) {
@@ -246,7 +258,7 @@ function create(canvas, platform) {
     if (S.i >= 5) S.scr = 'summary'; else startRound(S.set[S.i]);
   }
   function goEndless() { S.mode = 'endless'; const r = rngFrom(Math.floor(platform.rand() * 4e9)); startRound(makeTarget(r, level(), S.target ? [S.target] : [])); }
-  function goHome() { S.scr = 'home'; S.sheet = S.cut = null; flying = []; down = {}; art(); }
+  function goHome() { leaveBoard(); S.scr = 'home'; S.sheet = S.cut = null; flying = []; down = {}; art(); }
   function art() { // title picture: dabs around the edge, dragged into the middle
     pool.reset(); [0, 1, 2, 3, 4, 5, 6, 7].forEach(i => { const p = spot(i); pool.dab(p[0], p[1], PAINTS[i], DAB * 1.25); });
     for (let i = 0; i < 60; i++) pool.settle();
@@ -272,7 +284,8 @@ function create(canvas, platform) {
     if (S.mode === 'daily') {
       day.r.push({ s, c: m.rgb }); save('tintshop_daily2', day);
       if (day.r.length === 5) { st.streak = st.last === yesterday() ? st.streak + 1 : 1; st.last = day.d; save('tintshop_stats2', st); }
-    } else if (S.tries === 1 || n >= 2 && !S.passed) { if (S.tries === 1) S.passed = false; if (n >= 2) { st.run++; S.passed = true; st.bestRun = Math.max(st.bestRun, st.run); } save('tintshop_stats2', st); }
+      push();
+    } else if (S.tries === 1 || n >= 2 && !S.passed) { if (S.tries === 1) S.passed = false; if (n >= 2) { st.run++; S.passed = true; if (st.run > st.bestRun) { st.bestRun = st.run; push(); } } save('tintshop_stats2', st); }
     for (let i = 0; i < n; i++) setTimeout(() => snd(523 * Math.pow(1.26, i), 0.16, 'triangle', 0.16), 250 + i * 170);
     if (n === 3 && !platform.reduced) for (let i = 0; i < 46; i++) fx.push({ x: can.x, y: can.y, vx: (Math.random() - 0.5) * 620, vy: -Math.random() * 620 - 80, c: i % 2 ? css(m.rgb) : PAINTS[i % 9].hex, r: 3 + Math.random() * 6, t: 0 });
   }
@@ -281,6 +294,15 @@ function create(canvas, platform) {
     else { if (starsFor(S.best) < 2) { st.run = 0; save('tintshop_stats2', st); } goEndless(); }
   }
   const avg = r => r.reduce((a, b) => a + b.s, 0) / r.length;
+  const B = { tab: 'today', rows: undefined, y: 0, max: 0, open: null, stop: null };
+  function leaveBoard() { if (B.stop) B.stop(); B.stop = null; }
+  function goBoard(tab) {
+    leaveBoard(); freshDay(); Object.assign(B, { tab: tab || 'today', rows: undefined, y: 0, open: null }); S.scr = 'board'; S.sheet = null;
+    B.stop = on.board(B.tab, day.d, rows => {
+      if (rows && B.tab === 'today') rows = rows.filter(r => Array.isArray(r.s) && r.s.length).map(r => ({ ...r, s: r.s.slice(0, 5).map(Number) })).sort((a, b) => (b.s.length === 5) - (a.s.length === 5) || (a.s.length === 5 ? b.avg - a.avg : b.s.length - a.s.length));
+      B.rows = rows;
+    });
+  }
   function share() {
     const d = new Date(platform.now()), sq = day.r.map(x => ['\u{1F7E5}', '\u{1F7E7}', '\u{1F7E8}', '\u{1F7E9}'][starsFor(x.s)]).join('');
     platform.copy('Tint Shop ' + (d.getMonth() + 1) + '/' + d.getDate() + '\n' + sq + ' ' + fmt(avg(day.r)) + '% average', ok => say(ok ? 'Copied. Paste it anywhere.' : 'Copying isn’t allowed here'));
@@ -375,12 +397,14 @@ function create(canvas, platform) {
   function home(top) {
     const { x, w } = col, cx = x + w / 2, foot = Hh - 196, ts = Math.min(w * 0.165, Hh * 0.09, 72);
     speaker(x + w - 24, top + 24);
+    if (me()) { g.font = '700 15px ' + F; const nw = Math.min(w * 0.6, g.measureText(me()).width); g.fillStyle = INK; g.beginPath(); g.arc(x + 26, top + 18, 5, 0, 7); g.fill(); g.beginPath(); g.arc(x + 26, top + 35, 9, Math.PI, 0); g.fill(); tx(me(), x + 43, top + 26, 15, INK, 700, 'left', w * 0.6); hit('name', x + 8, top, nw + 44, 48, () => on.askName(null, true)); }
     tx('Tint Shop', cx, top + 44 + ts * 0.5, ts, INK, 900, 'center'); tx('Mix real paint. Match the color in the middle.', cx, top + 60 + ts * 1.12, 16, MUTE, 500, 'center', w - 32);
     const a0 = top + 78 + ts * 1.15, r = Math.min(w * 0.45, (foot - a0) / 2.08); can = { x: cx, y: a0 + (foot - a0) / 2, r };
     tray(can.x, can.y, r); pool.draw(); g.save(); disc(can.x, can.y, r); paintLayer(can.x, can.y, r); g.restore(); drawStick(can.x + r * 0.3, can.y - r * 0.16, r * 0.8, PAINTS[4].hex);
     freshDay(); const n = day.r.length, done = n >= 5;
-    button('daily', done ? 'See today’s results' : n ? 'Daily 5: pick up at color ' + (n + 1) : 'Play today’s 5 colors', x + 18, foot + 14, w - 36, 56, goDaily, 'go');
-    button('endless', 'Endless mixing', x + 18, foot + 84, w - 36, 52, goEndless);
+    button('daily', done ? 'See today’s results' : n ? 'Daily 5: pick up at color ' + (n + 1) : 'Play today’s 5 colors', x + 18, foot + 14, w - 36, 56, () => gate(goDaily), 'go');
+    if (on) { const hw = (w - 46) / 2; button('endless', 'Endless', x + 18, foot + 84, hw, 52, () => gate(goEndless)); button('board', 'Leaderboard', x + 28 + hw, foot + 84, hw, 52, () => goBoard()); }
+    else button('endless', 'Endless mixing', x + 18, foot + 84, w - 36, 52, goEndless);
     const s = liveStreak(), bits = []; if (s) bits.push(s + '-day streak'); if (st.bestRun) bits.push('Best run: ' + st.bestRun + ' in a row');
     tx(bits.join('   ·   ') || 'New colors every day at midnight', cx, foot + 164, 14, MUTE, 500, 'center', w - 30);
   }
@@ -447,7 +471,40 @@ function create(canvas, platform) {
     const s = liveStreak(); tx('' + s, x + w - 20, top + 92, 60, INK, 900, 'right'); tx('day streak', x + w - 22, top + 134, 16, MUTE, 500, 'right');
     const y0 = top + 162, rh = Math.min(82, (foot - y0) / 5);
     day.r.forEach((r, i) => { const y = y0 + i * rh, cw = Math.min(150, w * 0.36); splitChip(x + 18, y, cw, rh - 10, css(kRgb(mixK(set[i]))), css(r.c)); tx(nameFor(set[i]), x + cw + 32, y + (rh - 10) / 2 - 9, 16, INK, 700, 'left', w - cw - 110); for (let k = 0; k < 3; k++) star(x + cw + 39 + k * 19, y + (rh - 10) / 2 + 13, 6.5, k < starsFor(r.s)); tx(fmt(r.s) + '%', x + w - 20, y + (rh - 10) / 2, 18, INK, 700, 'right'); });
-    button('share', 'Copy my result', x + 18, foot + 8, w - 36, 54, share, 'go'); button('endless', 'Endless mixing', x + 18, foot + 74, w - 36, 50, goEndless);
+    if (on) { const hw = (w - 46) / 2; button('board', 'See the leaderboard', x + 18, foot + 8, w - 36, 54, () => goBoard(), 'go'); button('share', 'Copy my result', x + 18, foot + 74, hw, 50, share); button('endless', 'Endless', x + 28 + hw, foot + 74, hw, 50, goEndless); }
+    else { button('share', 'Copy my result', x + 18, foot + 8, w - 36, 54, share, 'go'); button('endless', 'Endless mixing', x + 18, foot + 74, w - 36, 50, goEndless); }
+  }
+  function board(top) {
+    const { x, w } = col, cx = x + w / 2, hw = (w - 36) / 2, y0 = top + 112, y1 = Hh - 86 - platform.safeBottom(), today = B.tab === 'today', mineDone = day.r.length >= 5, rows = B.rows;
+    // list first, then everything that sits over its edges
+    const colW = w - 36, RH = 62, OPEN = 74; let y = y0 + 6 - B.y, rank = 0, prev = null;
+    if (rows && rows.length) {
+      hit('list', x, y0, w, y1 - y0, null, 'scroll'); g.save(); g.beginPath(); g.rect(x, y0, w, y1 - y0); g.clip();
+      rows.forEach((r, i) => {
+        const done = !today || r.s.length === 5, val = today ? r.avg : r.run, open = B.open === r.id && today && done, h = RH + (open ? OPEN : 0), mine = r.id === on.id();
+        if (val !== prev) rank = i + 1; prev = val; r.at = [y, h];
+        if (y < y1 && y + h > y0) {
+          rr(x + 18, y, colW, h - 8, 13); g.fillStyle = CARD; g.fill(); if (mine) { g.lineWidth = 3; g.strokeStyle = GO; g.stroke(); }
+          const my = y + (RH - 8) / 2, medal = done && rank < 4 ? ['#f2b600', '#b9c0c4', '#cf8a52'][rank - 1] : null;
+          if (medal) { g.beginPath(); g.arc(x + 43, my, 15, 0, 7); g.fillStyle = medal; g.fill(); } tx(done ? '' + rank : '\u2013', x + 43, my + 1, 16, INK, 700, 'center');
+          tx(r.name + (mine ? ' (you)' : ''), x + 70, my - (today ? 9 : 0), 16, INK, 700, 'left', w - 190);
+          if (today) for (let k = 0; k < 5; k++) { rr(x + 70 + k * 23, my + 6, 19, 8, 4); g.fillStyle = k < r.s.length ? ['#e0533f', '#f08a24', '#f2c230', '#23945f'][starsFor(r.s[k])] : '#dcdedd'; g.fill(); }
+          if (today) tx(done ? fmt(+r.avg || 0) + '%' : r.s.length + ' of 5', x + w - 34, my + 1, done ? 20 : 15, done ? INK : MUTE, done ? 700 : 500, 'right');
+          else { tx('' + r.run, x + w - 34, my - 6, 20, INK, 700, 'right'); tx('in a row', x + w - 34, my + 13, 13, MUTE, 500, 'right'); }
+          if (open) { const cw = (colW - 28 - 24) / 5, set = dailySet(day.d); r.s.forEach((v, k) => { const bx = x + 32 + k * (cw + 6), by = y + RH - 8; splitChip(bx, by, cw, 36, css(kRgb(mixK(set[k]))), (r.c || [])[k] || '#888'); tx(Math.round(v) + '%', bx + cw / 2, by + 51, 13, INK, 500, 'center'); }); }
+        }
+        y += h;
+      });
+      g.restore(); B.max = Math.max(0, y + B.y - y1 + 4); B.y = clamp(B.y, 0, B.max);
+    } else {
+      const m = rows === undefined ? ['Getting scores\u2026', ''] : rows === null ? ['Can\u2019t reach the leaderboard', 'Check your connection and try again.'] : today ? ['Nobody\u2019s played today yet', 'Finish a color and you\u2019re on the board.'] : ['No runs yet', 'Get 85% or better in Endless to start one.'];
+      tx(m[0], cx, (y0 + y1) / 2 - 24, 19, INK, 700, 'center', w - 40); tx(m[1], cx, (y0 + y1) / 2 + 4, 15, MUTE, 500, 'center', w - 40); if (rows === null) button('retry', 'Try again', cx - 70, (y0 + y1) / 2 + 28, 140, 48, () => goBoard(B.tab));
+    }
+    head('Leaderboard', '', top);
+    rr(x + 18, top + 54, w - 36, 48, 14); g.fillStyle = '#cfd1cf'; g.fill();
+    [['today', 'Today\u2019s 5'], ['run', 'Endless runs']].forEach(([id, s], i) => { const bx = x + 18 + i * hw; if (B.tab === id) { rr(bx + 4, top + 58, hw - 8, 40, 11); g.fillStyle = CARD; g.fill(); } tx(s, bx + hw / 2, top + 79, 15, INK, 700, 'center'); hit('tab' + id, bx, top + 54, hw, 48, () => { if (B.tab !== id) goBoard(id); }); });
+    const by = y1 + 16; if (today && !mineDone) button('daily', day.r.length ? 'Finish today\u2019s colors' : 'Play today\u2019s 5 colors', x + 18, by, w - 36, 52, () => gate(() => { leaveBoard(); goDaily(); }), 'go');
+    else if (today) button('share', 'Copy my result', x + 18, by, w - 36, 52, share, 'go'); else button('endless', 'Play endless', x + 18, by, w - 36, 52, () => gate(() => { leaveBoard(); goEndless(); }), 'go');
   }
 
   /* ---------- loop and input ---------- */
@@ -458,7 +515,7 @@ function create(canvas, platform) {
     for (const f of flying) f.t += dt / (platform.reduced ? 0.05 : 0.26); flying.filter(f => f.t >= 1).forEach(land); flying = flying.filter(f => f.t < 1);
     if (S.cut && S.cut.step === 'toss') { S.cut.t += dt / (platform.reduced ? 0.05 : 0.4); if (S.cut.t >= 1) { const c = S.cut, p = toCell(c.px, c.py); keep(); pool.toss(p[0], p[1], c.nx, c.ny, c.side); S.cut = null; } }
     if (S.sheet) S.sheet.t += dt;
-    ({ home, play, summary })[S.scr](platform.safeTop());
+    ({ home, play, summary, board })[S.scr](platform.safeTop());
     for (const p of fx) { p.t += dt; p.vy += 1300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fillStyle = p.c; g.fill(); } fx = fx.filter(p => p.t < 1.6);
     if (toast) { toast.t += dt; if (toast.t > 2.2) toast = null; else { g.font = '700 15px ' + F; const tw = Math.min(col.w - 24, g.measureText(toast.m).width + 34), ty = platform.safeTop() + 3; rr(col.x + col.w / 2 - tw / 2, ty, tw, 42, 21); g.fillStyle = INK; g.fill(); tx(toast.m, col.x + col.w / 2, ty + 22, 15, '#fff', 700, 'center', tw - 24); } }
   }
@@ -466,13 +523,14 @@ function create(canvas, platform) {
   function pointer(type, id, x, y) {
     if (type === 'down') {
       const h = at(x, y); if (!h) return; const d = down[id] = { id: h.id, h, x, y };
-      if (h.onDown === 'fire') h.fn();
+      if (h.onDown === 'fire') h.fn(); else if (h.onDown === 'scroll') d.y0 = B.y;
       else if (h.onDown === 'stir') {
         const c = S.cut; if (c) { if (c.step === 'line') { c.x0 = x; c.y0 = y; c.x1 = undefined; d.cut = true; } else if (c.step === 'pick') tossSide((x - c.px) * c.nx + (y - c.py) * c.ny > 0); return; }
         if (tool.on || Math.hypot(x - can.x, y - can.y) > can.r * 1.02) return; d.stir = true; tool.on = true; tool.x = x; tool.y = y;
       }
     } else if (type === 'move') {
       const d = down[id]; if (!d) return;
+      if (d.y0 !== undefined) { if (Math.abs(y - d.y) > 8) d.moved = true; if (d.moved) B.y = clamp(d.y0 + d.y - y, 0, B.max); return; }
       if (d.cut && S.cut && S.cut.step === 'line') { S.cut.x1 = x; S.cut.y1 = y; return; }
       if (!d.stir || S.sheet || S.cut) return;
       const l = Math.hypot(x - can.x, y - can.y), m = can.r * 0.86; if (l > m) { x = can.x + (x - can.x) * m / l; y = can.y + (y - can.y) * m / l; }
@@ -480,22 +538,26 @@ function create(canvas, platform) {
       if (!d.saved) { d.saved = true; if (S.n) keep(); } pool.stroke(a[0], a[1], b[0], b[1]); tool.x = x; tool.y = y;
     } else {
       const d = down[id]; delete down[id]; if (!d) return; if (d.stir) { tool.on = false; return; }
+      if (d.y0 !== undefined) { const r = type === 'up' && !d.moved && B.tab === 'today' && (B.rows || []).find(q => q.at && y >= q.at[0] && y < q.at[0] + q.at[1] - 8); if (r && r.s.length === 5) { if (day.r.length < 5) say('Finish today\u2019s 5 to see their mixes'); else B.open = B.open === r.id ? null : r.id; } return; }
       if (d.cut) { const c = S.cut; if (!c || c.step !== 'line' || c.x1 === undefined) return; const dx = c.x1 - c.x0, dy = c.y1 - c.y0, l = Math.hypot(dx, dy); if (l < 24) { c.x1 = undefined; return; } c.nx = -dy / l; c.ny = dx / l; c.px = c.x0; c.py = c.y0; c.step = 'pick'; snd(420, 0.08, 'triangle', 0.12); return; }
       if (type === 'up' && !d.h.onDown) { const h = at(x, y); if (h && h.id === d.id && h.fn) h.fn(); }
     }
   }
   function key(k) {
     if (S.scr === 'play' && !S.sheet) { if (k >= '1' && k <= '9') { const h = hits.find(q => q.id === 'p' + (k - 1)); if (h) h.fn(); } else if (k === 'Backspace') undo(); else if (k === 'Enter') submit(); else if (k === 'h') hint(); else if (k === 's') split(); }
-    else if (k === 'Enter') { const h = hits.find(q => q.id === (S.sheet ? 'next' : S.scr === 'home' ? 'daily' : 'endless')); if (h) h.fn(); }
+    else if (k === 'Enter') { const h = hits.find(q => q.id === (S.sheet ? 'next' : S.scr === 'home' || S.scr === 'board' ? 'daily' : 'endless')); if (h) h.fn(); }
+    if (k === 'l' && on && S.scr !== 'play') goBoard();
+    if (S.scr === 'board' && (k === 'ArrowDown' || k === 'ArrowUp')) B.y = clamp(B.y + (k === 'ArrowDown' ? 62 : -62), 0, B.max);
     if (k === 'Escape') { if (S.cut) S.cut = null; else goHome(); }
   }
   function resize(w, h, ratio) { W = w; Hh = h; dpr = ratio; canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); col.w = Math.min(w, 480, Math.max(340, h * 0.72)); col.x = (w - col.w) / 2; if (S.cut) S.cut = null; }
   art();
   return {
-    frame, pointer, key, resize,
+    frame, pointer, key, resize, adopt,
+    wheel: dy => { if (S.scr === 'board') B.y = clamp(B.y + dy, 0, B.max); },
     snapshot: () => ({ scr: S.scr, mode: S.mode, target: S.target, n: S.n, paint: S.scr === 'play' ? pool.copy().map(a => Array.from(a, v => Math.round(v * 1e4) / 1e4)) : null }),
     restore(o) { if (!o || o.scr !== 'play' || !o.target) return; if (o.mode === 'daily') { goDaily(); if (S.scr !== 'play') return; } else { S.mode = 'endless'; startRound(o.target); } if (o.paint && o.paint.length === 5 && o.paint[0].length === N * N) { pool.paste(o.paint); S.n = o.n || 1; } },
-    _t: { S, hits: () => hits, day: () => day, can: () => can, mid: () => mid, pool, sc },
+    _t: { S, B, hits: () => hits, day: () => day, can: () => can, mid: () => mid, pool, sc },
   };
 }
 root.TintShop = { create, _lib: { PAINTS, mixK, kRgb, hexOf, lab, dE, labOf, dailySet, makeTarget, rngFrom, nameFor, Pool, spot, DAB, N, starsFor } };
