@@ -7,30 +7,30 @@
 <meta name="description" content="Mix real paint and match the color in the middle. Five new colors every day.">
 <meta property="og:title" content="Tint Shop">
 <meta property="og:description" content="Mix real paint and match the color in the middle. Five new colors every day.">
-<meta name="theme-color" content="#dfe0de">
+<meta name="theme-color" id="tc" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230b6b4b'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffc800'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700&family=Jersey+15&family=Press+Start+2P&family=Rubik:wght@500;700;900&family=Unbounded:wght@700&display=swap">
 <style>
-html,body{margin:0;height:100%;background:#dfe0de;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:var(--bg,#fff);overflow:hidden;overscroll-behavior:none}
 canvas{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;outline:none}
-dialog{box-sizing:border-box;width:min(420px,calc(100vw - 32px));border:0;border-radius:22px;padding:26px 22px 22px;background:#fff;color:#17181a;font:500 16px/1.45 Rubik,"Avenir Next","Segoe UI",sans-serif}
-dialog::backdrop{background:rgba(23,24,26,.55)}
-dialog h2{margin:0 0 6px;font-size:28px;font-weight:900;line-height:1.1}
-dialog p{margin:0 0 16px;color:#55585c}
+dialog{box-sizing:border-box;width:min(420px,calc(100vw - 32px));border:var(--edge,0);border-radius:var(--r2,28px);padding:26px 22px 22px;background:var(--card,#fff);color:var(--ink,#14162b);font:500 calc(16px*var(--fs,1))/1.4 var(--body,Outfit),"Avenir Next","Segoe UI",sans-serif}
+dialog::backdrop{background:rgba(10,12,30,.55)}
+dialog h2{margin:0 0 8px;font:700 var(--h,23px)/1.2 var(--disp,Unbounded),sans-serif}
+dialog p{margin:0 0 16px;color:var(--mute,#585b73)}
 dialog label{display:block;font-weight:700;margin-bottom:6px}
-dialog input{box-sizing:border-box;width:100%;height:54px;padding:0 14px;border:2px solid #a9acab;border-radius:14px;font:700 18px Rubik,sans-serif;color:inherit;background:#fff}
-dialog input:focus{outline:0;border-color:#0b6b4b}
-dialog button{font:700 16px Rubik,sans-serif;min-height:48px;border:0;border-radius:14px;background:none;color:#17181a;width:100%;cursor:pointer}
-dialog button:focus-visible{outline:3px solid #17181a;outline-offset:2px}
-#go{background:#0b6b4b;color:#fff;font-size:19px;min-height:54px;margin-top:12px;box-shadow:0 4px #06432f}#go:disabled{opacity:.5}
-#err{color:#b3261e;font-weight:700;margin:8px 0 0;min-height:1.45em}
-#keybox{background:#eceded;border-radius:14px;padding:14px;margin-top:12px}#keybox p{margin:0;font-size:15px}#keybox b{display:block;font-size:20px;letter-spacing:.04em;margin-bottom:2px;user-select:all;-webkit-user-select:all}
+dialog input{box-sizing:border-box;width:100%;height:54px;padding:0 14px;border:2px solid var(--line,#b9bdd2);border-radius:var(--r,20px);font:700 calc(18px*var(--fs,1)) var(--body,Outfit),sans-serif;color:inherit;background:var(--bg,#fff)}
+dialog input:focus{outline:0;border-color:var(--focus,#1f3df0)}
+dialog button{font:700 calc(16px*var(--fs,1)) var(--body,Outfit),sans-serif;min-height:48px;border:0;border-radius:var(--r,20px);background:none;color:inherit;width:100%;cursor:pointer}
+dialog button:focus-visible{outline:3px solid var(--focus,#1f3df0);outline-offset:2px}
+#go{background:var(--go,#1f3df0);color:#fff;font-size:calc(19px*var(--fs,1));min-height:54px;margin-top:12px;box-shadow:0 4px var(--goS,#1228a8)}#go:disabled{opacity:.5}
+#err{color:var(--bad,#b3261e);font-weight:700;margin:8px 0 0;min-height:1.45em}
+#keybox{background:var(--track,#e6e8f2);border-radius:var(--r,20px);padding:14px;margin-top:12px}#keybox p{margin:0;font-size:.95em}#keybox b{display:block;font-size:20px;letter-spacing:.04em;margin-bottom:2px;user-select:all;-webkit-user-select:all}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<canvas id="game" tabindex="0" role="application" aria-label="Tint Shop paint mixing game. Keys 1 to 9 add paint, Backspace undoes, H gives a hint, S splits the paint, Enter submits, Escape goes home.">Tint Shop needs a browser that supports canvas.</canvas>
+<canvas id="game" tabindex="0" role="application" aria-label="Tint Shop paint mixing game. Keys 1 to 9 add paint, Backspace undoes, T changes the theme, H gives a hint, S splits the paint, Enter submits, Escape goes home.">Tint Shop needs a browser that supports canvas.</canvas>
 <dialog id="who" aria-labelledby="whoT">
 <form id="whoF" novalidate>
 <h2 id="whoT"></h2><p id="whoP"></p>
@@ -42,13 +42,13 @@ dialog button:focus-visible{outline:3px solid #17181a;outline-offset:2px}
 </form>
 </dialog>
 <script src="../firebase-config.js"></script>
-<script src="game.js?v=3"></script>
-<script type="module" src="online.js?v=3"></script>
+<script src="game.js?v=4"></script>
+<script type="module" src="online.js?v=4"></script>
 <script>
 {
   // Web adapter. A TikTok build replaces this block and leaves game.js alone.
   const cv = document.getElementById('game'), mem = {};
-  let ac;
+  let ac, wet = null, blip = 0;
   const $ = id => document.getElementById(id), store = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
 
   /* Names and scores. The name is asked for once per device, before the first game.
@@ -92,7 +92,10 @@ dialog button:focus-visible{outline:3px solid #17181a;outline-offset:2px}
 
   const platform = {
     online,
-    font: 'Rubik, "Avenir Next", "Segoe UI", sans-serif',
+    themed(t) {
+      const px = t.id === 'pixel', v = { bg: t.bg, card: t.card, ink: t.ink, mute: t.mute, line: t.line, go: t.go, goS: px ? '#000' : t.goS, track: t.track, body: t.body[0], disp: t.disp[0], fs: px ? 1.25 : 1, h: px ? '17px' : t.id === 'simple' ? '28px' : '23px', r: 14 * t.round + 'px', r2: 20 * t.round + 'px', edge: px ? '3px solid #5f78b8' : '0', focus: px ? '#ffec27' : t.go, bad: px ? '#ff9db5' : '#b3261e' };
+      for (const k in v) document.documentElement.style.setProperty('--' + k, v[k]); $('tc').content = t.bg; if (document.fonts) ['700 20px ' + t.disp[0], '400 20px ' + t.disp[0], '500 16px ' + t.body[0], '700 16px ' + t.body[0]].forEach(f => document.fonts.load(f).catch(() => {}));
+    },
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
     now: () => Date.now(), rand: Math.random, safeTop: () => 4, safeBottom: () => 0,
     makeCanvas: (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }),
@@ -100,6 +103,19 @@ dialog button:focus-visible{outline:3px solid #17181a;outline-offset:2px}
     set: (k, v) => { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} },
     copy: (t, cb) => { try { navigator.clipboard.writeText(t + '\n' + location.origin + location.pathname).then(() => cb(true), () => cb(false)); } catch (e) { cb(false); } },
     rewardedAd: cb => cb(true), // TikTok rewarded video goes here; on the web, hints are free
+    // The sound of dragging: soft wet noise for Impasto, little blips for Pixel. Faster drags are brighter and louder.
+    stir(speed, theme) {
+      try {
+        if (!ac || ac.state !== 'running') return; const t = ac.currentTime, k = Math.min(1, speed / 9);
+        if (theme === 'pixel') { blip += speed; if (blip > 14) { blip = 0; this.tone(150 + Math.random() * 90, 0.03, 'square', 0.025); } return; }
+        if (!wet) {
+          const n = ac.sampleRate * 2, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let a = 0; for (let i = 0; i < n; i++) { a = a * 0.86 + (Math.random() * 2 - 1) * 0.14; d[i] = a * (0.55 + 0.45 * Math.sin(i / ac.sampleRate * 2 * Math.PI * 7) * Math.sin(i / ac.sampleRate * 2 * Math.PI * 1.5)) * 3; }
+          const s = ac.createBufferSource(); s.buffer = b; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.9; const g = ac.createGain(); g.gain.value = 0; s.connect(f).connect(g).connect(ac.destination); s.start(); wet = { f, g };
+        }
+        wet.f.frequency.setTargetAtTime(420 + 900 * k + Math.random() * 160, t, 0.05); wet.g.gain.cancelScheduledValues(t); wet.g.gain.setTargetAtTime(0.10 + 0.30 * k, t, 0.03); wet.g.gain.setTargetAtTime(0, t + 0.09, 0.07);
+        if (Math.random() < 0.05 * k) this.tone(180 + Math.random() * 160, 0.05, 'sine', 0.05);
+      } catch (e) {}
+    },
     tone(f, d, type, v) {
       try {
         ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
