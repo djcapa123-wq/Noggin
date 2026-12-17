@@ -1,0 +1,7 @@
+{
+  "name": "house-rules",
+  "private": true,
+  "scripts": { "build": "esbuild main.js --bundle --minify --format=esm --target=safari15 --outfile=../game.js" },
+  "dependencies": { "@mediapipe/tasks-vision": "1.4.0", "peerjs": "1.5.5", "three": "0.187.0", "qrcode-generator": "2.0.4" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

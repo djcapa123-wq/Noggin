@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>House Rules</title>
+<meta name="description" content="Laser tag with your phone camera. Two phones, one house.">
+<meta name="theme-color" content="#f2452b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+@font-face{font-family:Archivo;src:url(vendor/archivo.woff2) format('woff2');font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{--tom:#f2452b;--ink:#15171a;--bone:#f3eedf;--lime:#d7ff3e;--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--ink);color:var(--bone);font:500 17px/1.4 Archivo,system-ui,sans-serif}
+button,input{font:inherit;color:inherit;border:0;background:none;border-radius:0}button{cursor:pointer;touch-action:manipulation}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.view{position:fixed;inset:0;display:none;padding:calc(var(--t) + 22px) calc(var(--r) + 22px) calc(var(--b) + 22px) calc(var(--l) + 22px);overflow-y:auto}
+[data-view=menu] #menu,[data-view=lobby] #lobby,[data-view=over] #over{display:grid}
+h1,.huge{font-weight:900;font-stretch:125%;letter-spacing:-.035em;line-height:.86}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:0 22px;font-weight:750;font-stretch:108%;font-size:18px;border-radius:14px;width:100%}
+.btn.a{background:var(--ink);color:var(--bone)}.btn.b{background:var(--bone);color:var(--ink)}.btn.c{box-shadow:inset 0 0 0 2.5px currentColor}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.4}.btn.wait{opacity:.6}
+/* menu */
+#menu{background:var(--tom);color:var(--ink);grid-template:auto minmax(150px,1fr) auto/minmax(0,1fr);gap:16px}
+#menu h1{font-size:clamp(58px,19.5vw,104px);color:var(--bone)}#menu .sub{margin-top:12px;font-size:18px;font-weight:600;line-height:1.3;max-width:24em}
+#plan{width:100%;height:100%;min-height:0;display:block}.acts{display:grid;gap:10px}
+.join{display:flex;border-radius:14px;box-shadow:inset 0 0 0 2.5px var(--ink);overflow:hidden}.join input{flex:1;min-width:0;height:58px;padding:0 20px;font-weight:750;font-size:18px;text-transform:uppercase;outline:0;user-select:text;-webkit-user-select:text}.join input::placeholder{color:var(--ink);opacity:.75;text-transform:none}.join button{padding:0 24px;font-weight:750;font-size:18px;background:var(--ink);color:var(--bone)}.join button.wait{opacity:.6}
+.err{font-weight:650;color:var(--bone)}.err:empty,.status:empty{display:none}.link{min-height:44px;font-weight:650;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
+@keyframes peek{0%,100%{transform:translate(0,0)}50%{transform:translate(-13px,5px)}}@keyframes sweep{0%,100%{opacity:.95}50%{opacity:.82}}.them{animation:peek 3.4s ease-in-out infinite}.beam{animation:sweep 3.4s ease-in-out infinite}
+/* lobby */
+#lobby{background:var(--bone);color:var(--ink);align-content:space-between;gap:18px;grid-template-columns:minmax(0,1fr)}#lobby .huge{font-size:clamp(70px,26vw,168px);font-stretch:88%;letter-spacing:0;white-space:nowrap;color:var(--tom)}#lobby .top p{font-weight:650;font-size:18px}
+#qr{width:min(46vw,200px);aspect-ratio:1}#qr:empty{display:none}#qr svg{width:100%;height:100%;display:block}.paired #qr,.paired #share{display:none}#qr:empty~#share{display:none}.mid{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.mid .link{color:var(--ink)}
+#wait{font-weight:750;font-size:21px;line-height:1.2}.rules{font-size:16px;max-width:36em}
+/* over */
+#over{background:var(--tom);color:var(--ink);align-content:space-between;grid-template-columns:minmax(0,1fr);gap:20px}[data-end=win] #over{background:var(--lime)}#over h2{font-size:34px;font-weight:800;line-height:1}#tally{white-space:nowrap;font-stretch:100%;font-size:clamp(96px,37vw,240px);color:var(--bone)}[data-end=win] #tally{color:var(--ink)}#detail{font-size:19px;font-weight:600;margin-top:14px}
+@media(orientation:landscape){.view{padding-top:calc(var(--t) + 16px);padding-bottom:calc(var(--b) + 16px)}#menu{grid-template:auto 1fr/minmax(0,1fr) minmax(0,1.05fr);column-gap:34px}#menu h1{font-size:min(17vh,9.5vw)}#plan{grid-area:1/2/3/3}#menu .acts{align-self:end}#menu .sub{font-size:16px;margin-top:8px}.btn,.join input{min-height:0;height:50px}#lobby{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:stretch;column-gap:34px}#lobby .huge{font-size:min(38vh,19vw)}#lobby .acts{grid-column:2;align-self:end}#lobby .mid{align-self:start;justify-content:flex-end}#qr{width:min(40vh,200px)}#tally{font-size:min(46vh,30vw)}#over .acts{grid-auto-flow:column}}
+/* play */
+#stage{position:fixed;inset:0;background:#000;overflow:hidden;visibility:hidden;touch-action:none}[data-view=play] #stage{visibility:visible}
+#cam,#gl,#fx{position:absolute;inset:0;width:100%;height:100%}#cam{object-fit:cover;will-change:transform}#gl,#fx{pointer-events:none}
+#hurt,#out{position:absolute;inset:0;pointer-events:none;opacity:0}#hurt{background:radial-gradient(ellipse at center,transparent 30%,rgba(214,24,10,.82) 100%)}#out{background:#b3200f;transition:opacity .25s}.down #out{opacity:.93}
+.hud{position:absolute;font-weight:750;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+#quit{position:absolute;left:calc(var(--l) + 14px);top:calc(var(--t) + 12px);width:44px;height:44px;border-radius:50%;background:rgba(16,18,14,.4);display:grid;place-items:center}
+#mid{left:50%;transform:translateX(-50%);top:calc(var(--t) + 12px);text-align:center;line-height:1}#score{font-size:34px;font-weight:850;font-stretch:112%}#time{font-size:17px;margin-top:5px}.sudden #time{color:#ff7a62}
+#sd{left:50%;transform:translateX(-50%);top:calc(var(--t) + 78px);background:var(--tom);color:var(--ink);padding:5px 12px;border-radius:7px;font-size:15px;text-shadow:none;white-space:nowrap;display:none}.sudden #sd{display:block}
+.side{top:calc(var(--t) + 74px);width:52px;display:flex;flex-direction:column;gap:7px;height:min(34vh,230px)}#hps{left:calc(var(--l) + 14px)}#ams{right:calc(var(--r) + 14px);align-items:flex-end}.side b{font-size:24px;line-height:1;font-weight:800}
+#hpb{flex:1;width:10px;border-radius:5px;background:rgba(16,18,14,.5);position:relative;overflow:hidden}#hpb::after{content:"";position:absolute;inset:0;background:var(--bone);border-radius:5px;transform-origin:bottom;transform:scaleY(var(--v,1));transition:transform .2s}#hpb.low::after{background:#ff5236}
+#shots{flex:1;display:flex;flex-direction:column;gap:3px}#shots i{flex:1;width:16px;border-radius:2px;background:rgba(16,18,14,.5)}#shots i.on{background:var(--lime)}#shots.low i.on{background:#ff5236}#mags{display:flex;gap:4px;height:16px}#mags i{width:8px;height:16px;border-radius:2px;background:var(--lime)}
+.key{position:absolute;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;background:rgba(16,18,14,.34);box-shadow:inset 0 0 0 2.5px rgba(243,238,223,.9);color:var(--bone);touch-action:none}.key:active{background:rgba(243,238,223,.5)}
+#fire{right:calc(var(--r) + 20px);bottom:calc(var(--b) + 26px);width:92px;height:92px}#reload{right:calc(var(--r) + 30px);bottom:calc(var(--b) + 134px);width:62px;height:62px}#aim{left:calc(var(--l) + 20px);bottom:calc(var(--b) + 32px);width:80px;height:80px}#aim.on{background:var(--lime);color:var(--ink);box-shadow:none}#reload.need{background:var(--tom);box-shadow:none;color:var(--ink)}.down .key{opacity:.25}
+#big{left:0;right:0;top:50%;transform:translateY(-56%);text-align:center;font-size:min(50vw,38vh);font-weight:900;font-stretch:125%;line-height:1;text-shadow:0 4px 30px rgba(0,0,0,.35)}
+#note{left:50%;top:24%;transform:translateX(-50%);padding:8px 15px;border-radius:9px;background:rgba(16,18,14,.72);text-shadow:none;font-size:17px;text-align:center;opacity:0;transition:opacity .18s;width:max-content;max-width:78vw}#note.on{opacity:1}.down #note{opacity:0}#st{left:50%;transform:translateX(-50%);bottom:calc(var(--b) + 8px);font-size:14px;white-space:nowrap}
+@media(orientation:landscape){#sd{top:calc(var(--t) + 70px)}#note{top:auto;bottom:calc(var(--b) + 34px)}.side{top:calc(var(--t) + 66px);height:30vh}#reload{bottom:calc(var(--b) + 128px);width:56px;height:56px}#fire{bottom:calc(var(--b) + 22px)}}
+@media(prefers-reduced-motion:reduce){.them,.beam{animation:none}}
+</style></head>
+<body data-view="menu">
+<main id="menu" class="view">
+  <header><h1>House<br>Rules</h1><p class="sub">Laser tag through your phone camera. Two phones, one house, first to three knockouts.</p></header>
+  <svg id="plan" viewBox="0 0 420 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan with two players about to spot each other through a doorway">
+    <rect x="10" y="10" width="400" height="280" fill="#d93a22"/>
+    <polygon class="beam" points="95,215 180,120 278,10 363,10 180,150" fill="#d7ff3e"/>
+    <polygon points="330,60 300,150 253,290 368,290 345,150" fill="#15171a" opacity=".28" class="them"/>
+    <g fill="none" stroke="#15171a" stroke-width="2.5" stroke-linejoin="round" opacity=".7">
+      <path d="M30 30h92v44H30zM30 42h-0M40 30v34h72V30M76 64V40"/><path d="M26 250h66v26H26zM26 262h66M48 250v26M70 250v26"/><circle cx="246" cy="222" r="22"/><path d="M238 194h16M238 250h16M218 214v16M274 214v16"/><path d="M372 176h24v96h-24zM372 208h24M372 240h24"/><path d="M198 24h22v62h-22M198 55h22"/><path d="M180 120a45 45 0 0 1-45 45" stroke-dasharray="4 4"/><path d="M345 150a45 45 0 0 1-45 45" stroke-dasharray="4 4"/>
+    </g>
+    <g fill="none" stroke="#f3eedf" stroke-width="9" stroke-linecap="square"><path d="M10 222V10h400v280H10v-24"/><path d="M180 10v110M180 165v125M180 150h120M345 150h65"/></g>
+    <g fill="none" stroke="#f3eedf" stroke-width="2.5"><path d="M6 226v36M14 226v36"/></g>
+    <g><circle cx="95" cy="215" r="13" fill="#f3eedf"/><path d="M95 215l22-24" stroke="#f3eedf" stroke-width="8" stroke-linecap="round"/></g>
+    <g class="them"><circle cx="330" cy="60" r="13" fill="#15171a"/><path d="M330 60l-9 31" stroke="#15171a" stroke-width="8" stroke-linecap="round"/></g>
+  </svg>
+  <div class="acts">
+    <p id="err" class="err" role="alert"></p>
+    <div id="joinq" class="acts" hidden><button id="quick" class="btn a">Join room <span id="qcode"></span></button></div>
+    <div id="start" class="acts">
+      <button id="make" class="btn a">Make a room</button>
+      <div class="join"><input id="joinc" maxlength="4" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="joinb">Join</button></div>
+    </div>
+    <button id="solo" class="btn c">Solo: shoot the drones <span id="bestn"></span></button>
+  </div>
+</main>
+<section id="lobby" class="view">
+  <div class="top"><p>Room</p><div id="code" class="huge">····</div></div>
+  <div class="mid"><div id="qr" aria-label="Scan to join"></div><button id="share" class="link">Send the link instead</button></div>
+  <div class="acts"><p id="wait"></p><p class="rules">You get ten seconds to hide. Head 50, body 25, arms and legs 15. Hold the crosshair on a floating cell to pick it up. Walk, don’t run, and stay off the stairs.</p><p class="status"></p>
+  <button id="go" class="btn a" disabled>Start the match</button><button class="link leave">Leave room</button></div>
+</section>
+<section id="over" class="view"><div><h2 id="verdict"></h2><div id="tally" class="huge"></div><p id="detail"></p></div><div class="acts"><button id="again" class="btn a"></button><button class="btn c leave">Back to start</button></div></section>
+<div id="stage">
+  <video id="cam" playsinline muted autoplay></video><canvas id="gl"></canvas><canvas id="fx"></canvas><div id="hurt"></div><div id="out"></div>
+  <button id="quit" class="leave" aria-label="Leave match"><svg width="18" height="18" viewBox="0 0 18 18" stroke="#f3eedf" stroke-width="2.6" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button>
+  <div id="mid" class="hud"><div id="score"></div><div id="time"></div></div><div id="sd" class="hud">Sudden death, no healing</div>
+  <div id="hps" class="hud side"><b id="hpn"></b><div id="hpb"></div></div>
+  <div id="ams" class="hud side"><b id="amn"></b><div id="shots"></div><div id="mags"></div></div>
+  <div id="big" class="hud"></div><div id="note" class="hud" role="status"></div><div id="st" class="hud status"></div>
+  <button id="aim" class="key">Aim</button><button id="reload" class="key" aria-label="Reload"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13a8 8 0 1 1-2.6-5.9"/><path d="M19.5 2.5v5.2h-5.2"/></svg></button><button id="fire" class="key">Fire</button>
+</div>
+<script type="module" src="game.js"></script>
+</body></html>
